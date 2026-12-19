@@ -600,12 +600,12 @@ function puff(pos,r,c,type=4){panel(pos,mul(right,r),mul(vertical,r),c,type)}
 function useTarget(a){gl.bindFramebuffer(gl.FRAMEBUFFER,a?.f||null);gl.viewport(0,0,a?.w||base.w,a?.h||base.h)}
 function scenePass(obj,side){
  useTarget(obj);gl.disable(gl.BLEND);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.disable(gl.DEPTH_TEST);view(sky,side);bind(sky,2,turbulentTexture,'turbulence');gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.disable(gl.DEPTH_TEST);if(scanActive){gl.clearColor(.025,.038,.047,1);gl.clear(gl.COLOR_BUFFER_BIT)}else{view(sky,side);bind(sky,2,turbulentTexture,'turbulence');gl.drawArrays(gl.TRIANGLES,0,3);}
  gl.enable(gl.DEPTH_TEST);view(world,side);bind(world,0,atlasTexture,'atlas');
  bind(world,1,side>0?wet.t:atlasTexture,'reflection');
  bind(world,2,turbulentTexture,'turbulence');gl.uniform1f(loc(world,'clock'),time);
  gl.uniform2f(loc(world,'res'),base.w,base.h);gl.uniform1fv(loc(world,'sectors[0]'),power);
- gl.uniform3f(loc(world,"trainOffset"),0,0,0);bind(world,4,railDecalTexture,"railDecals");levelBatches.get(floorId).draw();movable.draw();drawTrains();
+ gl.uniform3f(loc(world,"trainOffset"),0,0,0);bind(world,4,railDecalTexture,"railDecals");if(scanActive){movable.draw();drawScan()}else{levelBatches.get(floorId).draw();movable.draw();drawTrains();}
  drawAvatar(side);
 
 }

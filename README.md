@@ -17,3 +17,6 @@ Five underground floors are individually styled; B4's central atrium opening ove
 - [Tokyu official public station plan (2025-11-11)](https://www.tokyu.co.jp/railway/station_map/pdf/ty01-shibuya_1.pdf)
 - [Tokyu architecture article](https://www.tokyu.co.jp/area/shibuya/article/arti-01KN0GFDQPC6PAW1Z4JEG5GZW3/)
 - Camera: critically damped position and angle springs, spatial grid of static AABBs, swept radius against walls and static furniture, immediate safe retraction, damped recovery. Separate first-person view. Not a full rigid-body physics engine; camera collision uses AABB approximations.
+
+## v1.3 — Real scan mode
+Actual laser scan point-cloud subsets: **渋谷地下3Dデータ、©3D City Experience Lab.、CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) を改変して作成**. Source: https://3dcel.com/opendata/ ; original March 2017 PTS dataset, 28,624,242 points. Cropped two regions, decimated with 15 cm voxel sampling after subsampling, positions translated and quantized to centimetres, measured RGB retained. Walkability mask estimated from near-floor returns and obstacles; no claim of precise or current floor level, safe route, complete coverage, or seamless measured-station simulation. The original handcrafted game remains accessible. For reproduction notes see `scans/README.md`.

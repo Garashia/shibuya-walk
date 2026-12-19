@@ -8,7 +8,7 @@ function link(a,x,z,b,X,Z,n){links.push({f:a,x,z,to:b,X,Z,n},{f:b,x:X,z:Z,to:a,X
 function point(f,x,z,n,desc){landmarks.push({f,x,z,n,desc});}
 function track(f,axis,c,start,end,line,n,dest){trains.push({f,axis,c,start,end,line,n,dest});}
 function inside(r,x,z,p=0){return abs(x-r.x)<=r.w/2-p&&abs(z-r.z)<=r.d/2-p}
-function walkable(f,x,z){return levels[f].some(r=>inside(r,x,z,.22))||levels[f].some(r=>inside(r,x,z))&&[[.22,0],[-.22,0],[0,.22],[0,-.22]].every(([a,b])=>levels[f].some(r=>inside(r,x+a,z+b)))}
+function walkable(f,x,z){if(f===99)return scanWalkable(x,z);return levels[f].some(r=>inside(r,x,z,.22))||levels[f].some(r=>inside(r,x,z))&&[[.22,0],[-.22,0],[0,.22],[0,-.22]].every(([a,b])=>levels[f].some(r=>inside(r,x+a,z+b)))}
 function B(x,y,z,w,h,d,c,m=0){box(V(x,y,z),w,h,d,c,0,0,m);if(buildingFloor!==null)addSolid(buildingFloor,x,y,z,w,h,d)}
 const tiles=[];function tile(n,sub,c){let i=tiles.length;tiles.push({n,sub,c});return i}
 function sign(x,y,z,w,h,axis,i,reverse=false){let u=(i%4)/4,v=floor(i/4)/64;const a=mul(axis==='z'?V(w/2,0,0):V(0,0,w/2),reverse?-1:1),p=V(x,y,z),up2=V(0,h/2,0);quad(add(sub(p,a),up2),add(add(p,a),up2),sub(add(p,a),up2),sub(sub(p,a),up2),0xffffff,-14,0,{u,v,sw:.25,sh:1/64})}

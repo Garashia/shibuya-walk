@@ -1,0 +1,6 @@
+# Real scan subset
+Source: [渋谷地下3Dデータ](https://3dcel.com/opendata/), ©3D City Experience Lab., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) を改変して作成.
+Original archive is the 2017-03 laser scan, PTS format, 10 cm point spacing.
+Derived content: crop two areas, sample every eighth measured return, voxel reduction at 0.15 m, translate to local origin and quantize centimeters; retain measured RGB. Infer walking surfaces in a 0.35 m grid from estimated floor returns within ±0.18 m of the selected elevation, reject vertical obstructions, retain largest connected component. The actual floor number and current condition are not certified. Point-cloud gaps are expected; no full polygon mesh reconstructed. Each gzip stream is split into binary chunks; inflated records are three little-endian signed int16 positions (cm) and three uint8 RGB colors.
+
+To regenerate the data with Python and NumPy/SciPy: download the original ZIP from the provider, then run `python scripts/prepare-scan.py ShibuyaUnderground.zip` from the repository. The viewer estimates axis-aligned surface orientations from neighboring measured samples and renders small instanced surface patches; this is an approximation, not a watertight mesh.

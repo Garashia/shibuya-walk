@@ -13,7 +13,7 @@ function mapDraw(cv,f,full){let g=cv.getContext('2d'),w=cv.width,h=cv.height,sca
  for(let l of links.filter(l=>l.f===f)){g.fillStyle='#d9e7f2';g.fillRect(X(l.x)-2,Z(l.z)-2,4,4);if(full){g.font='9px sans-serif';g.fillText(names[l.to],X(l.x),Z(l.z)-5)}}
  if(f===floorId){g.save();g.translate(X(player.x),Z(player.z));g.rotate(player.angle);g.fillStyle='#68ffed';g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(-5,5);g.closePath();g.fill();g.restore()}g.fillStyle='white';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText(names[f]+'  N ↑',7,12);
 }
-function openMap(){mapFloor=floorId;refreshMap();$('mapDialog').showModal()}
+function openMap(){if(scanActive){openScanDialog();return;}mapFloor=floorId;refreshMap();$('mapDialog').showModal()}
 function refreshMap(){mapDraw($('plan'),mapFloor,true);$('floors').querySelectorAll('button').forEach(el=>el.classList.toggle('on',+el.dataset.f===mapFloor));$('legend').textContent=[...new Set(levels[mapFloor].map(r=>r.n))].join(' ／ ')}
 for(let f=-5;f<=2;f++){let b=document.createElement('button');b.textContent=names[f];b.dataset.f=f;b.onclick=()=>{mapFloor=f;refreshMap()};$('floors').append(b)}
 $('mapOpen').onclick=openMap;$('mapClose').onclick=()=>$('mapDialog').close();$('closeInfo').onclick=()=>{$('info').close();active=null};$('info').addEventListener('close',()=>active=null);
@@ -23,12 +23,13 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
 const stick=$('stick');function stickMove(e){let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34),l=max(1,hypot(x,y));sx=x/l;sy=y/l;$('nub').style.transform='translate('+sx*r.width*.34+'px,'+sy*r.height*.34+'px)'}
 stick.onpointerdown=e=>{moveId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)};stick.onpointermove=e=>{if(moveId===e.pointerId)stickMove(e)};stick.onpointerup=stick.onpointercancel=()=>{moveId=null;sx=sy=0;$('nub').style.transform='none'};
 front.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};front.setPointerCapture(e.pointerId)};front.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch-(e.clientY-drag.y)*.005,-.7,.5);drag.x=e.clientX;drag.y=e.clientY};front.onpointerup=front.onpointercancel=()=>drag=null;front.onwheel=e=>camDist=clamp(camDist+e.deltaY*.004,2.1,6);
-function frame(now){let dt=min(.045,(now-last)/1000);last=now;time+=dt;let busy=transition||$('info').open||$('mapDialog').open;
+function frame(now){let dt=min(.045,(now-last)/1000);last=now;time+=dt;let busy=transition||$('info').open||$('mapDialog').open||$('scanDialog').open;
  let x=sx+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),z=sy+(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0),l=hypot(x,z),run=runToggle||keys.has('ShiftLeft')||keys.has('ShiftRight');let speed=busy?0:(run?5.8:1.75)*min(1,l);velocity+=(speed-velocity)*min(1,dt*(run?7:10));let px=player.x,pz=player.z,delta=0;
  if(!busy&&l>.08){let dx=(cos(yaw)*x-sin(yaw)*z)/l,dz=(sin(yaw)*x+cos(yaw)*z)/l;let a=atan2(dx,-dz);delta=atan2(sin(a-player.angle),cos(a-player.angle));player.angle+=delta*min(1,dt*12);let thrust=run&&gait.running?1+.18*cos(TAU*(gait.runCycle*2-.70)):1;move(dx*velocity*dt*thrust,dz*velocity*dt*thrust);}
  let travel=hypot(player.x-px,player.z-pz);player.phase+=travel*5.2;animateGait(dt,travel,delta);axes(yaw,pitch);
  updateSpringCamera(dt);
  batch=movable;zone=-1;if(!avatarReady&&!first&&!cameraSpring.occluded)human(V(player.x,0,player.z),player.angle,player.phase,clamp(gait.speed/1.7),0x523a57,0x282236,true);let save=avatarReady;if(first||cameraSpring.occluded)avatarReady=false;render();avatarReady=save;updateTarget();
+ if(scanActive){$('area').textContent=scanActive.title;$('floorBadge').textContent='実測 2017 · '+(run?'RUN':'WALK');$('partBadge').textContent='SCAN · 点群モード';$('ticketBadge').hidden=true;scanMap($('map'));requestAnimationFrame(frame);return;}
  let r=levels[floorId].find(r=>inside(r,player.x,player.z));$('area').textContent=r?.n||'渋谷駅';$('floorBadge').textContent=names[floorId]+' · '+(run?'RUN':'WALK');$('partBadge').textContent=floorId===0?'PART 01 · ハチ公口':floorId<=-1?'PART 02 · 地下構内':floorId===1?'PART 03 · JR・京王':'PART 04 · 銀座線';$('ticketBadge').hidden=floorId!==0;$('ticketBadge').textContent=jrPass?'入場券 発行済':'入場券 未発行';mapDraw($('map'),floorId,false);requestAnimationFrame(frame);
 }
-buildStation();resize();addEventListener('resize',resize);loadAvatar();requestAnimationFrame(frame);
+buildStation();initScanUI();resize();addEventListener('resize',resize);loadAvatar();requestAnimationFrame(frame);
