@@ -108,10 +108,10 @@ function scanCollision(p,r){return !scanActive||p[1]-r<0||p[1]+r>scanActive.mesh
 function scanMap(cv){
  if(!nav)return;let g=cv.getContext('2d'),w=cv.width,h=cv.height,b=nav.bounds[0],full=cv.id==='plan',scale=full?min((w-24)/(b[1]-b[0]),(h-30)/(b[3]-b[2])):min((w-8)/27,(h-8)/22),cx=full?(b[0]+b[1])*.5:player.x,cz=full?(b[2]+b[3])*.5:player.z,X=x=>w/2+(x-cx)*scale,Z=z=>h/2+(z-cz)*scale;
  g.fillStyle='#0b151d';g.fillRect(0,0,w,h);g.fillStyle='#73999d';g.beginPath();for(let P of nav.loops){g.moveTo(X(P[0][0]),Z(P[0][1]));for(let p of P.slice(1))g.lineTo(X(p[0]),Z(p[1]));g.closePath()}g.fill('evenodd');
- if(wayfinding){let trace=currentRoute();if(trace?.ok){g.beginPath();g.lineJoin='round';g.lineCap='round';g.strokeStyle='#071b27';g.lineWidth=5;trace.points.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();g.strokeStyle='#fece65';g.lineWidth=2.5;g.stroke();}
+ if(wayfinding){let trace=currentRoute();if(trace?.ok&&(full||guideEnabled)){g.beginPath();g.lineJoin='round';g.lineCap='round';g.strokeStyle='#071b27';g.lineWidth=5;trace.points.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();g.strokeStyle='#fece65';g.lineWidth=2.5;g.stroke();}
   wayfinding.targets.forEach((t,i)=>{let [x,z]=t.p;g.beginPath();g.arc(X(x),Z(z),full?5:4,0,TAU);g.fillStyle=i===routeChoice?'#ffe39d':'#b1f1ff';g.fill();g.fillStyle='#071723';g.font='bold 8px sans-serif';g.textAlign='center';g.fillText(t.label[2],X(x),Z(z)+3);g.textAlign='left';if(full){g.fillStyle='#e3eeef';g.font='12px sans-serif';g.fillText(t.label[0],max(5,min(w-83,X(x)-31)),max(14,Z(z)-11));}});
   if(full){let t=wayfinding.targets[routeChoice],status=$('routeStatus');if(status)status.textContent=trace?.ok?(trace.length<1.2?'到達：'+t.label[0]:t.label[0]+' まで約 '+Math.round(trace.length)+' m'):'現在位置から経路を取得できません';}}
- g.save();g.translate(X(player.x),Z(player.z));g.rotate(first?yaw:player.angle);g.fillStyle='#7affec';g.beginPath();g.moveTo(0,-8);g.lineTo(5,5);g.lineTo(-5,5);g.closePath();g.fill();g.restore();g.fillStyle='#e3eeef';g.font='10px sans-serif';g.fillText(full?'2017 SCAN  N ↑':'近傍マップ  N ↑',6,12);
+ g.save();g.translate(X(player.x),Z(player.z));g.rotate(yaw);g.fillStyle='#7affec';g.beginPath();g.moveTo(0,-8);g.lineTo(5,5);g.lineTo(-5,5);g.closePath();g.fill();g.restore();g.fillStyle='#e3eeef';g.font='10px sans-serif';g.fillText(full?'2017 SCAN  N ↑':'近傍 / 視点方向  N ↑',6,12);
 }
 async function acquireScan(region){
  if(scanCache.has(region.id))return scanCache.get(region.id);

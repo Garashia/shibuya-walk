@@ -58,7 +58,13 @@ function currentRoute(){
  let i=routeNear(g,player.x,player.z,1.4),points=[];
  if(i>=0&&t.dist[i]>=0){
   points.push([player.x,player.z]);const d=t.dist[i];points.push(routePoint(g,i));
-  for(let step=0;step<=d&&i!==t.index;step++){let n=-1;routeNeighbors(g,i,j=>{if(t.dist[j]===t.dist[i]-1)n=j});if(n<0)break;i=n;points.push(routePoint(g,i))}
+  for(let step=0;step<=d&&i!==t.index;step++){let n=-1,best=-Infinity;let a=routePoint(g,i),prev=points[points.length-2]||a;
+   routeNeighbors(g,i,j=>{if(t.dist[j]!==t.dist[i]-1)return;let b=routePoint(g,j),dx=b[0]-a[0],dz=b[1]-a[1],goalX=t.p[0]-a[0],goalZ=t.p[1]-a[1];
+    // Break equally short route ties toward the destination, retaining straight
+    // travel where possible instead of immediately turning across a wide hall.
+    let score=(dx*goalX+dz*goalZ)/max(g.cell,hypot(goalX,goalZ))+.24*(dx*(a[0]-prev[0])+dz*(a[1]-prev[1]))/g.cell;
+    if(score>best){best=score;n=j}});
+   if(n<0)break;i=n;points.push(routePoint(g,i))}
  }
  let length=0;for(let j=1;j<points.length;j++)length+=hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1]);
  routeTraceCache={target:routeChoice,x:player.x,z:player.z,points,length,ok:points.length>0&&i===t.index};return routeTraceCache;

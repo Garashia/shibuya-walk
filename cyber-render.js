@@ -116,7 +116,7 @@ function render(){
  if(scanActive){useTarget(reflection);gl.disable(gl.BLEND);gl.depthMask(true);gl.clearColor(.025,.041,.065,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);drawScan(-1);drawCyberDecor(-1);if(avatarReady&&!first&&!cameraSpring.occluded)drawAvatar(-1);}
  useTarget(base);gl.disable(gl.BLEND);gl.depthMask(true);gl.clearColor(.025,.038,.047,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);
- if(scanActive){drawScan(1);drawCyberDecor(1);if(avatarReady&&!first&&!cameraSpring.occluded)drawAvatar(1)}
+ if(scanActive){drawScan(1);drawCyberDecor(1);drawGuide();if(avatarReady&&!first&&!cameraSpring.occluded)drawAvatar(1)}
  gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  for(let i=0;i<2;i++){
   useTarget(i?lightB:lightA);gl.useProgram(blur);bind(blur,0,i?lightA.t:base.t,'src');

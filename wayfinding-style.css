@@ -13,3 +13,10 @@
 header small{color:#9beeff}#area,#floorBadge{background:#091724e8;border-color:#46aab980}#scanOpen{background:#102c41ed;border-color:#56cbe0}button.on{background:#136b86}#mapOpen{background:#071723eb;border-color:#46aab980}
 
 #routeOptions{display:flex;gap:8px;flex-wrap:wrap}#routeOptions button{flex:1;min-width:125px;padding:10px}#routeOptions button.on{background:#234e5e;border-color:#f9ce7b;color:#fff3d5}#routeStatus{color:#ffe2a5;font-weight:700;margin:12px 0 4px}
+
+/* Camera-relative route guidance, separate from permanent station signage. */
+#guideHUD,#guideResume{position:absolute;top:178px;left:16px;border-color:#fbce7888;background:#091724ed;color:#ffe6a9;text-align:left;padding:9px 12px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+#guideHUD b{display:block;font-size:14px;color:#fff3d5}#guideHUD small{display:block;font-size:11px;margin-top:3px;color:#ffdf9f}#guideArrow{display:grid;place-items:center;width:30px;height:30px;font-size:27px;line-height:1;flex-shrink:0}#guideHUD.arrived{border-color:#79efd4;color:#79efd4}#guideHUD.arrived small{color:#79efd4}#guideToggle{margin-top:9px;padding:7px 11px;font-size:12px}
+#guideHint{position:absolute;bottom:174px;left:16px;right:16px;margin:auto;width:max-content;max-width:calc(100% - 32px);background:#091724e8;border:1px solid #6db6bf80;border-radius:10px;display:flex;gap:8px;align-items:center;padding:8px 10px;font-size:11px;line-height:1.6;color:#d7e7e9}#hintClose{padding:4px 9px;font-size:17px;line-height:1.2}
+@media(max-width:420px){#guideHUD,#guideResume{top:165px;padding:7px 9px}#guideHint{bottom:151px}#guideHUD b{font-size:13px}}
+@media(max-height:450px) and (orientation:landscape){#guideHint{bottom:12px;max-width:42%;left:50%;right:auto;transform:translateX(-50%)}#guideHUD,#guideResume{top:169px}}
