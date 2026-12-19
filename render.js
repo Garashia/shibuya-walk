@@ -337,9 +337,14 @@ void main(){
    }else if(mode> -13.5){ // UV mapped equipment grilles
      float grille=smoothstep(.17,.34,fract(uv.x*22.));
      c=brdf(c*(.27+.73*grille)*(.88+.14*noise2(uv*6.)),n,v,.38,.72);
-   }else{ // independently authored UV decal atlas
+   }else if(mode>-14.5){ // independently authored UV decal atlas
      c=texture(railDecals,uv).rgb;
      c=brdf(c,n,v,.47,.12)+c*.28;
+   }else{ // finely polished station terrazzo, shallow grout and mineral flecks
+     vec2 p=wp.xz*1.75;float joint=min(min(fract(p.x),1.-fract(p.x)),min(fract(p.y),1.-fract(p.y)));
+     float grout=smoothstep(.003,.018,joint);float grain=noise2(wp.xz*48.);float fleck=hash(floor(wp.xz*88.));
+     c*=mix(.57,1.,grout)*(.93+.12*grain+.05*fleck);c=brdf(c,n,v,.36,0.);
+     float stripe=pow(.5+.5*cos(wp.x*2.1),12.)*.06;c+=vec3(.11,.14,.13)*stripe;
    }
  }
  if(mode>1.5&&mode<2.05){emit=smoothstep(.24,.72,max(c.r,max(c.g,c.b)));c*=.94+emit*.18;}
@@ -607,7 +612,7 @@ function scenePass(obj,side){
 function render(){
  zone=-1;
  movable.send(true);gas.send(true);sparkles.send(true);
- avatarPose();scenePass(wet,-1);scenePass(base,1);
+ avatarPose();scenePass(base,1);
  gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  for(let i=0;i<2;i++){
   useTarget(i?lightB:lightA);gl.useProgram(blur);bind(blur,0,i?lightA.t:base.t,'src');

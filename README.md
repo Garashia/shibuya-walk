@@ -11,3 +11,9 @@ Independent simplified 3D walking simulation. The station topology is interprete
 - Part 04: Ginza line and 3F connections (existing schematic; separate source).
 - The connection graph lives in `parts/connections.js`. Part-specific geometry can evolve without replacing other parts.
 References: [JR Shibuya notice (Feb 2025)](https://www.jreast.co.jp/estation/stations/pdf/202502_808_notice.pdf), [Shibukei, January 27 2025 relocation](https://www.shibukei.com/headline/18928/). A compressed, independently authored interpretation, not the official route or exact dimensions.
+
+## v1.2 — Part 02 + camera
+Five underground floors are individually styled; B4's central atrium opening overlooks moving B5 train geometry, with an independently authored curved shell and deck architecture inspired by published descriptions of the station's multilevel space. New tile/terrazzo shaders, directional sign panels, ticket vending, gates, storefronts, platform screen-door structures, columns and rails. Floor transitions remain interaction-based compressed approximations; the geometry is not a real survey.
+- [Tokyu official public station plan (2025-11-11)](https://www.tokyu.co.jp/railway/station_map/pdf/ty01-shibuya_1.pdf)
+- [Tokyu architecture article](https://www.tokyu.co.jp/area/shibuya/article/arti-01KN0GFDQPC6PAW1Z4JEG5GZW3/)
+- Camera: critically damped position and angle springs, spatial grid of static AABBs, swept radius against walls and static furniture, immediate safe retraction, damped recovery. Separate first-person view. Not a full rigid-body physics engine; camera collision uses AABB approximations.
