@@ -24,7 +24,7 @@ if args.sample.suffix.lower()=='.zip':
   a=np.concatenate(blocks);del blocks
 else:a=np.load(args.sample)
 metadata=json.loads((out/'metadata.js').read_text().split('=',1)[1].rstrip(';\n'))
-RECS=[([-12050,-12010,-37787,-37753],4.95,8.1,2.42),([-11880,-11843,-37763,-37716],-9.55,-5.45,2.90)]
+RECS=[([-12050,-11880,-37787,-37745],4.85,8.1,2.53),([-11880,-11843,-37763,-37716],-9.55,-5.45,2.90)]
 AT=2048; PAD=3
 # trace the outside contour of a raster region. Vertices are grid corners.
 def contour(mask):
@@ -82,15 +82,31 @@ def rgb_project(tree,c,targets,limit,default):
  confidence=np.clip((limit-d[:,0])/(limit*.6),0,1)[:,None]
  return np.uint8(np.clip(val*confidence+np.array(default)*(1-confidence),0,255))
 for r,(b,f,c,roof) in zip(metadata,RECS):
- x0,x1,z0,z1=b;cx=(x0+x1)/2;cz=(z0+z1)/2;g=r['grid'];W,H=g['w'],g['h'];cell=g['cell'];origin=np.array([g['x0'],g['z0']])
+ x0,x1,z0,z1=b;cx=(x0+x1)/2;cz=(z0+z1)/2
+ if r['id']=='passage':
+  # Unified 170 m scan strip. No teleports within this measured corridor.
+  cell=.35;W=int(np.ceil((x1-x0)/cell));H=int(np.ceil((z1-z0)/cell))
+  r['grid']={'w':W,'h':H,'cell':cell,'x0':(x0-x1)/2,'z0':(z0-z1)/2}
+  r['title']='地下連絡通路・西〜東';r['subtitle']='2017年実測 / 約170mの連続区間';r['floorElevation']=f
+  r['spawn']=[-52.625,2.925];r['yaw']=float(np.pi/2)
+  r.pop('chunks',None);r.pop('compressed',None);r.pop('count',None)
+ g=r['grid'];W,H=g['w'],g['h'];cell=g['cell'];origin=np.array([g['x0'],g['z0']])
  raw=a[(a[:,0]>=x0)&(a[:,0]<x1)&(a[:,1]>=z0)&(a[:,1]<z1)&(a[:,2]>=f-.35)&(a[:,2]<=c)]
  p=np.stack([raw[:,0]-cx,raw[:,2]-f,cz-raw[:,1]],axis=1);colors=raw[:,3:6]
  x=np.clip(np.floor((p[:,0]-origin[0])/cell).astype(int),0,W-1);z=np.clip(np.floor((p[:,2]-origin[1])/cell).astype(int),0,H-1)
- valid=np.frombuffer(base64.b64decode(g['mask']),np.uint8).reshape(H,W).astype(bool)
+ if r['id']=='passage':
+  near=np.zeros((H,W));sel=abs(p[:,1])<.35;np.add.at(near,(z[sel],x[sel]),1)
+  vert=np.zeros((H,W));sel=(p[:,1]>.40)&(p[:,1]<1.75);np.add.at(vert,(z[sel],x[sel]),1)
+  mask=nd.binary_closing(near>0,iterations=3)
+  obs=nd.binary_dilation(vert>=2,iterations=1)
+  valid=nd.binary_erosion(mask,iterations=1)&~obs
+  lab,_=nd.label(valid);sizes=np.bincount(lab.ravel());sizes[0]=0;valid=lab==sizes.argmax()
+  g['mask']=base64.b64encode(valid.astype(np.uint8).tobytes()).decode()
+ else:valid=np.frombuffer(base64.b64decode(g['mask']),np.uint8).reshape(H,W).astype(bool)
  def count(sel):
   out=np.zeros((H,W));np.add.at(out,(z[sel],x[sel]),1);return out
- floorpts=count(abs(p[:,1])<.20);v=count((p[:,1]>.3)&(p[:,1]<roof-.3))
- cand=nd.binary_closing(floorpts>0,iterations=2)|valid
+ floorpts=count(abs(p[:,1])<(.35 if r['id']=='passage' else .20));v=count((p[:,1]>.3)&(p[:,1]<roof-.3))
+ cand=nd.binary_closing(floorpts>0,iterations=3 if r['id']=='passage' else 2)|valid
  if r['id']=='platform':
   # Limit to the measured reachable platform strip; opposite tracks aren't reconstructed.
   cand &= nd.binary_dilation(valid,iterations=5)
@@ -112,8 +128,8 @@ for r,(b,f,c,roof) in zip(metadata,RECS):
  # texture reprojected from original RGB using nearest four points on floor/ceiling.
  lo=origin;hi=origin+np.array([W,H])*cell;span=hi-lo
  for isroof in [False,True]:
-  s=(abs(p[:,1]-roof)<.20) if isroof else abs(p[:,1])<.18
-  T=cKDTree(p[s][:,[0,2]]);C=colors[s];w,h=np.ceil(span*14).astype(int);X,Z=np.meshgrid(np.linspace(lo[0],hi[0],w),np.linspace(lo[1],hi[1],h));color=rgb_project(T,C,np.stack([X.ravel(),Z.ravel()],1),.65,[178,182,180] if isroof else [132,139,137]);img=color.reshape(h,w,3)
+  s=(abs(p[:,1]-roof)<.20) if isroof else abs(p[:,1])<(.35 if r['id']=='passage' else .18)
+  T=cKDTree(p[s][:,[0,2]]);C=colors[s];w,h=np.ceil(span*min(14,1900/span[0])).astype(int);X,Z=np.meshgrid(np.linspace(lo[0],hi[0],w),np.linspace(lo[1],hi[1],h));color=rgb_project(T,C,np.stack([X.ravel(),Z.ravel()],1),.65,[178,182,180] if isroof else [132,139,137]);img=color.reshape(h,w,3)
   img=np.uint8(nd.gaussian_filter(img.astype(float),(0.65,0.65,0)))
   uv0,uvs=alloc(Image.fromarray(img));y=roof if isroof else 0;normal=[0,-1 if isroof else 1,0];mat=1 if isroof else 0
   for t in tri:
@@ -131,10 +147,10 @@ for r,(b,f,c,roof) in zip(metadata,RECS):
  for i in range(len(P)):wall(P[i],P[(i+1)%len(P)])
  # isolated holes in walk mask reveal columns/obstacles. Fit their measured vertical cluster.
  holes=nd.binary_fill_holes(valid)&~valid;labels,n=nd.label(holes);distance=nd.distance_transform_edt(extent)
- pillars=[]
+ pillars=[];obstacles=[]
  for labid in range(1,n+1):
   zz,xx=np.nonzero(labels==labid)
-  if len(xx)<4 or len(xx)>150 or distance[zz,xx].max()<3:continue
+  if len(xx)<4 or len(xx)>(500 if r['id']=='passage' else 150) or distance[zz,xx].max()<3:continue
   # vertical points from the measured obstacle cell, not surrounding floor.
   select=(labels[z,x]==labid)&sel;xy=p[select][:,[0,2]]
   if len(xy)<20:continue
@@ -146,7 +162,7 @@ for r,(b,f,c,roof) in zip(metadata,RECS):
    theta=np.linspace(0,2*np.pi,12,endpoint=False);Q=center+np.stack([np.cos(theta),np.sin(theta)],1)*size/2
   else:Q=np.array([[low[0],low[1]],[high[0],low[1]],[high[0],high[1]],[low[0],high[1]]])
   for j in range(len(Q)):wall(Q[j],Q[(j+1)%len(Q)],3)
-  pillars.append(center.tolist())
+  pillars.append(center.tolist());obstacles.append(np.round(Q,3).tolist())
  # Recessed linear luminaires: illustrative fixtures placed within the measured walk envelope.
  # Position with an approximate 4 m spacing, choose cells with available ceiling.
  dist=nd.distance_transform_edt(valid)*cell;lights=[]
@@ -170,7 +186,8 @@ for r,(b,f,c,roof) in zip(metadata,RECS):
  buf=struct.pack('<II',len(vertices),len(vb))+vb+jpg.getvalue();data=gzip.compress(buf,compresslevel=9,mtime=0)
  names=[]
  for i in range(0,len(data),80000):
-  name=f'{r["id"]}-mesh-{i//80000}.bin';(out/name).write_bytes(data[i:i+80000]);names.append(name)
- r['mesh']={'chunks':names,'count':len(vertices),'bytes':len(data),'roof':roof,'pillars':len(pillars),'lights':lights}
+  name=f'{r["id"]}{"-long" if r["id"]=="passage" else ""}-mesh-{i//80000}.bin';(out/name).write_bytes(data[i:i+80000]);names.append(name)
+ r['mesh']={'chunks':names,'count':len(vertices),'bytes':len(data),'roof':roof,'pillars':len(pillars),'lights':lights,'outline':np.round(P,3).tolist(),'obstacles':obstacles,'span':round(float(np.ptp(P[:,0])),1)}
+ g.pop('mask',None)
  print(r['id'],'mesh vertices',len(vertices),'pillars',len(pillars),'lights',len(lights),'image',len(jpg.getvalue()),'gzip',len(data),'atlas used',cursor[1]+cursor[2],flush=True)
-(out/'mesh-metadata.js').write_text('const MESH_REGIONS='+json.dumps(metadata,ensure_ascii=False,separators=(',',':'))+';\n')
+(out/'mesh-v16-metadata.js').write_text('const MESH_REGIONS='+json.dumps(metadata,ensure_ascii=False,separators=(',',':'))+';\n')
