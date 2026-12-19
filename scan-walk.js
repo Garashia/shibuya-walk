@@ -5,7 +5,7 @@ function allowed(x,z){return scanWalkable(x,z)}
 function move(dx,dz){let n=max(1,Math.ceil(hypot(dx,dz)/.15));for(let i=0;i<n;i++){if(allowed(player.x+dx/n,player.z))player.x+=dx/n;if(allowed(player.x,player.z+dz/n))player.z+=dz/n}}
 function openMap(){if(scanActive){scanMap($('plan'));$('mapDialog').showModal()}}
 $('mapOpen').onclick=openMap;$('mapClose').onclick=()=>$('mapDialog').close();$('closeInfo').onclick=()=>$('info').close();
-$('help').onclick=()=>{$('infoTitle').textContent='操作・実測データ';$('infoText').textContent='左スティック／WASD・矢印で移動。RUN／Shiftで走る。画面ドラッグでカメラ、視点／Vで切替。マップ／Mで歩行範囲を確認。エリア切替から2区域を選べます。2017年の点群を間引いた表示です。床と衝突判定は推定したもので、現在の駅の正確な案内ではありません。';$('info').showModal()};
+$('help').onclick=()=>{$('infoTitle').textContent='操作・実測データ';$('infoText').textContent='左スティック／WASD・矢印で移動。RUN／Shiftで走る。画面ドラッグでカメラ、視点／Vで切替。マップ／Mで歩行範囲を確認。エリア切替から2区域を選べます。2017年の実測点群を平面メッシュと実測色のテクスチャに復元しています。未計測の壁・照明・材質などは推定補完です。現在の駅の正確な案内ではありません。';$('info').showModal()};
 $('run').onclick=()=>{runToggle=!runToggle;$('run').classList.toggle('on',runToggle)};$('view').onclick=()=>{first=!first;$('view').textContent=first?'一人称':'三人称'};
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.repeat)return;if(e.code==='KeyM')openMap();if(e.code==='KeyV')$('view').click()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();sx=sy=0});
 const stick=$('stick');function stickMove(e){let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34),l=max(1,hypot(x,y));sx=x/l;sy=y/l;$('nub').style.transform='translate('+sx*r.width*.34+'px,'+sy*r.height*.34+'px)'}
@@ -18,10 +18,10 @@ function frame(now){let dt=min(.045,(now-last)/1000);last=now;time+=dt;if(!scanA
  updateSpringCamera(dt);
 
  render();
- $('floorBadge').textContent='2017年 実測 · '+(run?'RUN':'WALK');scanMap($('map'));
+ $('floorBadge').textContent='2017年 復元 · '+(run?'RUN':'WALK');scanMap($('map'));
  if($('mapDialog').open)scanMap($('plan'));
  requestAnimationFrame(frame);
 }
 initScanUI();resize();addEventListener('resize',resize);
 loadAvatar().then(()=>{if(avatarError){first=true;$('view').textContent='一人称';$('avatarStatus').textContent='モデル未取得・一人称で散歩できます';}});
-enterScan(SCAN_REGIONS[0]);requestAnimationFrame(frame);
+enterScan(MESH_REGIONS[0]);requestAnimationFrame(frame);
