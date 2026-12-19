@@ -1,0 +1,27 @@
+'use strict';
+let floorId=99,player={x:0,z:0,ground:0,angle:0,phase:0},yaw=0,pitch=-.035,camDist=2.9,first=false,last=performance.now(),active=null,focusTarget=null,railHit={age:-1,air:0,roll:0,spin:0,pose:0},keys=new Set(),sx=0,sy=0,runToggle=false,velocity=0,drag=null,moveId=null;
+function groundAt(){return 0}
+function allowed(x,z){return scanWalkable(x,z)}
+function move(dx,dz){let n=max(1,Math.ceil(hypot(dx,dz)/.15));for(let i=0;i<n;i++){if(allowed(player.x+dx/n,player.z))player.x+=dx/n;if(allowed(player.x,player.z+dz/n))player.z+=dz/n}}
+function openMap(){if(scanActive){scanMap($('plan'));$('mapDialog').showModal()}}
+$('mapOpen').onclick=openMap;$('mapClose').onclick=()=>$('mapDialog').close();$('closeInfo').onclick=()=>$('info').close();
+$('help').onclick=()=>{$('infoTitle').textContent='操作・実測データ';$('infoText').textContent='左スティック／WASD・矢印で移動。RUN／Shiftで走る。画面ドラッグでカメラ、視点／Vで切替。マップ／Mで歩行範囲を確認。エリア切替から2区域を選べます。2017年の点群を間引いた表示です。床と衝突判定は推定したもので、現在の駅の正確な案内ではありません。';$('info').showModal()};
+$('run').onclick=()=>{runToggle=!runToggle;$('run').classList.toggle('on',runToggle)};$('view').onclick=()=>{first=!first;$('view').textContent=first?'一人称':'三人称'};
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.repeat)return;if(e.code==='KeyM')openMap();if(e.code==='KeyV')$('view').click()});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();sx=sy=0});
+const stick=$('stick');function stickMove(e){let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34),l=max(1,hypot(x,y));sx=x/l;sy=y/l;$('nub').style.transform='translate('+sx*r.width*.34+'px,'+sy*r.height*.34+'px)'}
+stick.onpointerdown=e=>{moveId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)};stick.onpointermove=e=>{if(moveId===e.pointerId)stickMove(e)};stick.onpointerup=stick.onpointercancel=()=>{moveId=null;sx=sy=0;$('nub').style.transform='none'};
+front.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};front.setPointerCapture(e.pointerId)};front.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch-(e.clientY-drag.y)*.005,-.7,.5);drag.x=e.clientX;drag.y=e.clientY};front.onpointerup=front.onpointercancel=()=>drag=null;front.onwheel=e=>camDist=clamp(camDist+e.deltaY*.004,2.1,6);
+function frame(now){let dt=min(.045,(now-last)/1000);last=now;time+=dt;if(!scanActive){render();requestAnimationFrame(frame);return;}let busy=scanBusy||$('info').open||$('mapDialog').open||$('scanDialog').open;
+ let x=sx+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),z=sy+(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0),l=hypot(x,z),run=runToggle||keys.has('ShiftLeft')||keys.has('ShiftRight');let speed=busy?0:(run?5.8:1.75)*min(1,l);velocity+=(speed-velocity)*min(1,dt*(run?7:10));let px=player.x,pz=player.z,delta=0;
+ if(!busy&&l>.08){let dx=(cos(yaw)*x-sin(yaw)*z)/l,dz=(sin(yaw)*x+cos(yaw)*z)/l;let a=atan2(dx,-dz);delta=atan2(sin(a-player.angle),cos(a-player.angle));player.angle+=delta*min(1,dt*12);let thrust=run&&gait.running?1+.18*cos(TAU*(gait.runCycle*2-.70)):1;move(dx*velocity*dt*thrust,dz*velocity*dt*thrust);}
+ let travel=hypot(player.x-px,player.z-pz);player.phase+=travel*5.2;animateGait(dt,travel,delta);axes(yaw,pitch);
+ updateSpringCamera(dt);
+
+ render();
+ $('floorBadge').textContent='2017年 実測 · '+(run?'RUN':'WALK');scanMap($('map'));
+ if($('mapDialog').open)scanMap($('plan'));
+ requestAnimationFrame(frame);
+}
+initScanUI();resize();addEventListener('resize',resize);
+loadAvatar().then(()=>{if(avatarError){first=true;$('view').textContent='一人称';$('avatarStatus').textContent='モデル未取得・一人称で散歩できます';}});
+enterScan(SCAN_REGIONS[0]);requestAnimationFrame(frame);
