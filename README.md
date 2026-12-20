@@ -38,3 +38,9 @@ Removes arbitrary direction arrows and invented station destinations. Build a 0.
 
 ## v1.9 — First-look navigation
 A portrait mobile-emulated first-look input test of v1.8 found the goal and remaining distance were only visible in the expanded map. Adds a persistent optional goal/distance and camera-relative direction indicator, named game sectors, camera-facing minimap arrow, collision-checked near-field floor chevrons, and arrival feedback. A short dismissible movement hint disappears after 2.5 m of travel. The full map retains route selection and can turn on-screen guidance off for free exploration. The floor markings are illustrative navigation overlays, not physical geometry or hazards; the existing avatar, collision and map footprint are unchanged. Game sector labels and destinations are fictional, not real-world station directions.
+
+## 制作について / AI-generated project
+
+本プロジェクトは、Garashia の指示に基づき、ChatGPT（OpenAI）が生成・実装しました。
+
+This project was generated and developed by ChatGPT (OpenAI) following Garashia's directions.
